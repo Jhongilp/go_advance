@@ -4,6 +4,8 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"sync"
+	"time"
 )
 
 var (
@@ -33,9 +35,18 @@ func (t *NormalTruck) LoadCargo() error {
 func (t *NormalTruck) UnloadCargo() error {
 	return nil
 }
+func (t *ElectricTruck) LoadCargo() error {
+	return nil
+}
+
+func (t *ElectricTruck) UnloadCargo() error {
+	return nil
+}
 
 func processTruck(truck Truck) error {
 	fmt.Printf("Processing truck: %+v\n", truck)
+
+	time.Sleep(time.Second * 1)
 
 	err := truck.LoadCargo()
 	if err != nil {
@@ -50,43 +61,42 @@ func processTruck(truck Truck) error {
 	return nil
 }
 
+func processFleet(trucks []Truck) error {
+	var wg sync.WaitGroup
+	for _, t := range trucks {
+		wg.Add(1)
+		go func(t Truck) {
+			processTruck(t)
+			wg.Done()
+		}(t)
+	}
+	wg.Wait()
+	return nil
+}
+
 func main() {
-	trucks := []*NormalTruck{
-		{id: "truck-1"},
-		{id: "truck-2"},
-		{id: "truck-3"},
+	fleet := []Truck{
+		&NormalTruck{
+			id:    "truck-1",
+			cargo: 10,
+		},
+		&NormalTruck{
+			id:    "truck-2",
+			cargo: 20,
+		},
+		&ElectricTruck{
+			id:    "truck-3",
+			cargo: 30,
+		},
+		&ElectricTruck{
+			id:    "truck-4",
+			cargo: 40,
+		},
 	}
 
-	// etrucks := []ElectricTruck{
-	// 	{id: "etruck-1"},
-	// 	{id: "etruck-2"},
-	// 	{id: "etruck-3"},
-	// }
-
-	for _, truck := range trucks {
-		fmt.Printf("Truck %s has arrived. \n", truck.id)
-
-		err := processTruck(truck)
-		if err != nil {
-			log.Fatalf("Error processing truck: %s", err)
-		}
-
-		fmt.Printf("Truck %s departed. \n", truck.id)
+	err := processFleet(fleet)
+	if err != nil {
+		log.Fatal(err)
 	}
-
-	// // interface{} -> any
-
-	// person := make(map[string]interface{})
-	// person["name"] = "jonathan"
-	// person["age"] = 38
-
-	// name, exists := person["name"].(string)
-	// if !exists {
-	// 	log.Fatal("name does not exist")
-	// }
-	// age, exists := person["name"].(int)
-	// if !exists {
-	// 	log.Fatal("age does not exist")
-	// }
 
 }
